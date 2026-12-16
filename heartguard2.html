@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>HeartGuard AI</title>
+<meta name="claude:search" content="แอปเว็บติดตามอัตราการเต้นของหัวใจผู้สูงอายุ มีหน้าโหลดเริ่มต้น หน้าเข้าสู่ระบบด้วยชื่อ นามสกุล รหัสผ่าน หน้าหลักแสดงชีพจรและกราฟ หน้าแจ้งเตือนสีแดงเมื่อผิดปกติ ประวัติการวัด 7/30/90 วัน และตั้งค่า โทนฟ้าแดงคล้ายแอปสุขภาพ">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eaf1ff;--card:#fff;--tx:#14213d;--mut:#5b6b8c;--pri:#2563eb;--sel:#dbe7ff;--ok:#16a34a;--okbg:#c9f5dc;--warn:#d97706;--warnbg:#fef3c7;--bad:#c62828;--badbg:#fde2e2;--bd:#d6e2f7;--ttl:#14275c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a2e;--card:#18263f;--tx:#e8eefc;--mut:#9fb0d0;--pri:#6b97ff;--sel:#243a64;--okbg:#12361f;--warnbg:#3a2a0a;--badbg:#3d1616;--bd:#2a3b5c;--ttl:#e8eefc}}
+:root[data-theme="dark"]{--bg:#0f1a2e;--card:#18263f;--tx:#e8eefc;--mut:#9fb0d0;--pri:#6b97ff;--sel:#243a64;--okbg:#12361f;--warnbg:#3a2a0a;--badbg:#3d1616;--bd:#2a3b5c;--ttl:#e8eefc}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:'Noto Sans Thai',system-ui,sans-serif;font-size:18px;line-height:1.5}
+.hid{display:none!important}
+#splash{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:linear-gradient(#f3f7ff,#cfe0ff 60%,#9fc0ff);color:#14275c;transition:opacity .5s;padding:20px}
+#splash.out{opacity:0;pointer-events:none}
+#splash h1{font-size:44px;margin:8px 0 0}#splash h1 b{color:#6d4bff}
+.spin{width:40px;height:40px;border:4px solid #b9cdf5;border-top-color:#2563eb;border-radius:50%;animation:sp 1s linear infinite;margin:50px auto 10px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.wave{position:absolute;left:0;right:0;bottom:0;height:90px;background:linear-gradient(#3b82f6,#1d4ed8);clip-path:ellipse(75% 100% at 50% 100%);opacity:.9}
+.shell{display:grid;grid-template-columns:1fr;min-height:100vh}
+.top{display:flex;align-items:center;gap:8px;padding:12px 16px;font-weight:700;font-size:22px;color:var(--ttl);background:linear-gradient(90deg,var(--card),var(--sel))}
+.top b{color:#6d4bff}.top .av{margin-left:auto;font-size:26px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--bd);display:flex;padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+nav button{flex:1;background:none;color:var(--mut);border-radius:0;font-size:14px;min-height:62px;padding:6px 2px}
+nav button.on{color:var(--pri);background:var(--sel)}
+main{padding:12px 14px 100px;max-width:760px;width:100%;margin:0 auto}
+@media(min-width:760px){.shell{grid-template-columns:210px 1fr;grid-template-rows:auto 1fr}.top{grid-column:1/3}
+nav{position:static;grid-row:2;flex-direction:column;border:0;background:transparent;padding:14px 10px;gap:4px;align-self:start}
+nav button{flex:none;text-align:left;border-radius:12px;font-size:17px;min-height:48px;padding:8px 14px}nav button br{display:none}main{padding-bottom:30px}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:16px;margin:0 0 14px;box-shadow:0 2px 10px rgba(37,99,235,.07)}
+h2{margin:0 0 8px;font-size:21px;color:var(--ttl)}
+.big{font-size:72px;font-weight:700;line-height:1}
+.badge{display:inline-block;padding:4px 16px;border-radius:99px;font-weight:700}
+.ok{background:var(--okbg);color:var(--ok)}.warn{background:var(--warnbg);color:var(--warn)}.bad{background:var(--badbg);color:var(--bad)}
+button,input,select{font:inherit;color:inherit}
+button{border:0;border-radius:14px;padding:12px 18px;font-weight:700;background:var(--pri);color:#fff;min-height:48px;cursor:pointer}
+button.sec{background:transparent;color:var(--pri);border:2px solid var(--pri)}
+input,select{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--bd);background:var(--card);min-height:48px}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+.sp{display:flex;justify-content:space-between;align-items:center;gap:10px}
+label{display:block;margin:10px 0 4px;color:var(--mut);font-size:16px}
+.tabs{display:flex;gap:8px;margin-bottom:10px}.tabs button{flex:1;background:var(--sel);color:var(--pri)}.tabs button.on{background:var(--pri);color:#fff}
+.tw{max-height:360px;overflow:auto}table{width:100%;border-collapse:collapse;font-size:16px}th,td{padding:10px 6px;border-bottom:1px solid var(--bd);text-align:left}th{position:sticky;top:0;background:var(--card)}
+.sm{font-size:15px;color:var(--mut)}
+.set{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--bd)}.set select{width:150px}
+.sw{position:relative;width:60px;height:34px;flex:none}.sw input{opacity:0;position:absolute;inset:0;width:100%;height:100%;margin:0;z-index:2;cursor:pointer}.sw i{position:absolute;inset:0;background:#9aa8c4;border-radius:99px;transition:.2s}.sw i:after{content:"";position:absolute;width:26px;height:26px;left:4px;top:4px;border-radius:50%;background:#fff;transition:.2s}.sw input:checked+i{background:var(--pri)}.sw input:checked+i:after{left:30px}
+#alert{position:fixed;inset:0;z-index:40;background:linear-gradient(#fff1f1,#ffd9d9);color:#7f1d1d;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;overflow:auto}
+#alert .x{position:absolute;right:16px;top:calc(16px + env(safe-area-inset-top,0px));background:#fff;color:#222;border-radius:50%;width:44px;height:44px;padding:0}
+#alert .box{background:rgba(255,255,255,.55);border-radius:22px;padding:18px;max-width:420px;width:100%}
+#alert h2{color:#b91c1c;font-size:26px}
+#alert .b{display:block;width:100%;max-width:420px;margin:12px auto 0;text-decoration:none;font-weight:700;border-radius:99px;padding:14px}
+.call{background:#c62828;color:#fff}.more{background:#fff;color:#14213d;border:2px solid #14213d}
+.dis{font-size:14px;color:var(--mut)}
+#login{position:fixed;inset:0;z-index:45;background:var(--bg);overflow:auto;display:flex;align-items:center;justify-content:center;padding:20px}
+.lbox{background:var(--card);border:1px solid var(--bd);border-radius:22px;padding:22px;max-width:400px;width:100%;text-align:center}
+.lbox h1{font-size:30px;margin:4px 0;color:var(--ttl)}.lbox h1 b{color:#6d4bff}.lbox label{text-align:left}
+</style>
+</head>
+<body>
+<script>
+window.onerror=function(m,u,l){window.__err=m+' (บรรทัด '+l+')'};
+setTimeout(function(){if(window.__ok)return;var s=document.getElementById('splash'),g=document.getElementById('login'),e=document.getElementById('lerr');
+if(s)s.style.display='none';if(g)g.classList.remove('hid');if(e)e.textContent='ระบบโหลดไม่สมบูรณ์ '+(window.__err||'');},5000);
+</script>
+<svg width="0" height="0" style="position:absolute"><defs>
+<linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5a6e"/><stop offset="1" stop-color="#d1245c"/></linearGradient>
+<symbol id="logo" viewBox="0 0 110 110"><path d="M50 92C8 62 4 30 26 19c13-6 21 1 24 9 3-8 11-15 24-9 22 11 18 43-24 73z" fill="url(#hg)"/><polyline points="14,52 34,52 42,36 54,68 62,46 70,52 84,52" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M80 58l22 6v14c0 12-10 18-22 23-12-5-22-11-22-23V64z" fill="#2563eb" stroke="#fff" stroke-width="3"/><path d="M80 70v18M71 79h18" stroke="#fff" stroke-width="5" stroke-linecap="round"/></symbol></defs></svg>
+
+<div id="splash">
+  <svg width="150" height="150"><use href="#logo"/></svg>
+  <h1>HeartGuard <b>AI</b></h1>
+  <div style="font-size:21px">ดูแลหัวใจ ใส่ใจทุกช่วงชีวิต</div>
+  <div class="spin"></div><div>กำลังเริ่มต้นระบบ...</div>
+  <div class="wave"></div>
+</div>
+
+<div id="login" class="hid"><div class="lbox">
+  <svg width="90" height="90"><use href="#logo"/></svg><h1>HeartGuard <b>AI</b></h1>
+  <h2 id="lt">เข้าสู่ระบบ</h2>
+  <label for="lf">ชื่อ</label><input id="lf" autocomplete="given-name">
+  <label for="ll">นามสกุล</label><input id="ll" autocomplete="family-name">
+  <label for="lp">รหัสผ่าน</label><input id="lp" type="password" autocomplete="current-password">
+  <div id="lerr" class="sm" style="color:var(--bad);min-height:26px"></div>
+  <button id="lgo" style="width:100%">เข้าสู่ระบบ</button>
+  <button class="sec" id="lsw" style="width:100%;margin-top:8px">สมัครใช้งานใหม่</button>
+  <p class="sm">บัญชีทดลอง: สมกิจ รวยมาก / รหัส 101010</p>
+</div></div>
+<div class="shell">
+  <div class="top"><svg width="34" height="34"><use href="#logo"/></svg>HeartGuard&nbsp;<b>AI</b><span class="av">👤</span></div>
+  <nav>
+    <button data-v="home" class="on">🏠<br>หน้าหลัก</button>
+    <button data-v="hist">🕒<br>ประวัติข้อมูล</button>
+    <button data-v="set">⚙️<br>การตั้งค่า</button>
+    <button data-v="about">ℹ️<br>เกี่ยวกับเรา</button>
+  </nav>
+  <main>
+    <section id="v-home">
+      <div class="card">
+        <h2>❤️ อัตราการเต้นของหัวใจปัจจุบัน</h2>
+        <div class="sp"><div><span class="big" id="bpm">--</span> <span class="ul"></span></div>
+          <svg viewBox="0 0 120 60" width="130" aria-hidden="true"><polyline fill="none" stroke="#3b82f6" stroke-width="2.5" points="0,36 30,36 38,10 48,52 56,24 66,36 100,36"/><text x="102" y="42" font-size="22">❤️</text></svg></div>
+        <p><span class="badge" id="st">-</span> <span class="sm" id="when"></span></p>
+        <div id="msg"></div>
+      </div>
+      <div class="card">
+        <div class="sp"><h2 style="margin:0">แนวโน้มอัตราการเต้นหัวใจ</h2><select id="rng" style="width:100px"><option value="1">1 วัน</option><option value="7">7 วัน</option></select></div>
+        <div id="chart"></div>
+      </div>
+      <div class="card">
+        <label for="inp" style="margin-top:0">บันทึกค่าชีพจรที่วัดได้</label>
+        <div class="row"><input id="inp" type="number" inputmode="numeric" min="20" max="250" placeholder="เช่น 72"><button id="add">บันทึก</button></div>
+        <div class="row" style="margin-top:8px"><button class="sec" id="rnd">สุ่มค่าปกติ</button><button class="sec" id="hi">ทดสอบค่าผิดปกติ</button></div>
+        <div id="log" class="sm" style="margin-top:10px"></div>
+      </div>
+    </section>
+
+    <section id="v-hist" class="hid">
+      <div class="card"><h2>🕒 ประวัติการวัดข้อมูล</h2>
+        <div class="tabs"><button data-d="7" class="on">7 วัน</button><button data-d="30">30 วัน</button><button data-d="90">90 วัน</button></div>
+        <div class="tw"><table><thead><tr><th>วันที่ - เวลา</th><th>อัตราการเต้นหัวใจ</th><th>สถานะ</th></tr></thead><tbody id="tb"></tbody></table></div>
+      </div>
+    </section>
+
+    <section id="v-set" class="hid">
+      <div class="card"><h2>⚙️ การตั้งค่า</h2>
+        <div class="set"><span>🔔 การแจ้งเตือน</span><span class="sw"><input type="checkbox" id="sAl" aria-label="การแจ้งเตือน"><i></i></span></div>
+        <div class="set"><span>📊 หน่วยการแสดงผล</span><select id="sUn"><option value="th">ครั้ง/นาที</option><option value="en">bpm</option></select></div>
+        <div class="set" style="border:0"><span>🎨 ธีมแอปพลิเคชัน</span><select id="sTh"><option value="light">โหมดสว่าง</option><option value="dark">โหมดมืด</option><option value="sys">ตามระบบ</option></select></div>
+      </div>
+      <div class="card"><h2>ผู้ดูแลและเกณฑ์แจ้งเตือน</h2>
+        <label for="un">ชื่อผู้สูงอายุ</label><input id="un" placeholder="เช่น คุณยาย">
+        <label for="gn">ชื่อผู้ดูแล</label><input id="gn" placeholder="เช่น ลูกสาว">
+        <label for="gp">เบอร์โทรผู้ดูแล/แพทย์</label><input id="gp" type="tel" inputmode="tel" placeholder="08x-xxx-xxxx">
+        <div class="row"><div><label for="lo">ต่ำกว่านี้ = ผิดปกติ</label><input id="lo" type="number" inputmode="numeric"></div><div><label for="hh">สูงกว่านี้ = ผิดปกติ</label><input id="hh" type="number" inputmode="numeric"></div></div>
+        <p class="sm">ช่วง 60–100 = ปกติ ส่วนที่เหลือ = ควรระวัง เกณฑ์เป็นค่าทดสอบ ไม่ใช่เกณฑ์ทางการแพทย์</p>
+      </div>
+      <button id="save" style="width:100%;border-radius:99px">💾 บันทึกการตั้งค่า</button>
+      <p class="sm" id="saved"></p>
+      <button class="sec" id="reset" style="width:100%;margin-top:6px">ล้างข้อมูลและสร้างข้อมูลตัวอย่างใหม่</button>
+      <button id="out" style="width:100%;margin-top:10px;background:var(--bad)">ออกจากระบบ</button>
+    </section>
+
+    <section id="v-about" class="hid">
+      <div class="card"><h2>เกี่ยวกับเรา</h2>
+        <p>HeartGuard AI ช่วยผู้สูงอายุและผู้ดูแลติดตามอัตราการเต้นของหัวใจ สังเกตความเปลี่ยนแปลง และแจ้งเตือนเมื่อพบค่าที่ควรตรวจสอบ</p>
+        <p class="sm">เวอร์ชันต้นแบบ ใช้ข้อมูลตัวอย่าง การแจ้งเตือนผู้ดูแลเป็นการจำลอง</p></div>
+    </section>
+    <p class="dis">⚠️ เครื่องมือช่วยติดตามเบื้องต้น ไม่ใช่การวินิจฉัยโรค หากเจ็บหน้าอก หน้ามืด หายใจไม่ออก โทร 1669 ทันที</p>
+  </main>
+</div>
+
+<div id="alert">
+  <button class="x" id="ax" aria-label="ปิด">✕</button>
+  <svg width="120" height="110" viewBox="0 0 120 110" aria-hidden="true"><path d="M60 10L112 98H8z" fill="none" stroke="#c62828" stroke-width="9" stroke-linejoin="round"/><path d="M60 40v28" stroke="#c62828" stroke-width="9" stroke-linecap="round"/><circle cx="60" cy="82" r="5.5" fill="#c62828"/></svg>
+  <div class="box"><h2>พบความผิดปกติ<br>ของอัตราการเต้นหัวใจ</h2><div class="big" id="abpm" style="font-size:46px"></div>
+    <p style="font-size:21px;margin:8px 0 0">กรุณาปรึกษาแพทย์<br>หรือผู้ดูแลโดยด่วน</p></div>
+  <a class="b call" id="acall" href="tel:1669">📞 ติดต่อแพทย์</a>
+  <a class="b more" id="amore" href="#">ดูรายละเอียดเพิ่มเติม</a>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+let S={g:'',p:'',u:'',lo:40,hi:120,al:true,un:'th',th:'light'},R=[],L=[],hd=7;
+function seed(){R=[];const n=Date.now(),d0=new Date();d0.setHours(0,0,0,0);let x=7;
+  for(let d=90;d>=0;d--)for(const h of [9,12,15,18]){const t=d0.getTime()-d*864e5+h*36e5;if(t>n)continue;
+    x=(x*9301+49297)%233280;let b=Math.round(62+x/233280*30);if(x%41==0)b=104+x%12;if(x%97==0)b=54;R.push({b,t})}}
+function load(){try{const a=localStorage.getItem(SK);if(a){const d=JSON.parse(a);S=Object.assign(S,d.S);R=d.R||[];L=d.L||[];if(R.length)return}}catch(e){}seed()}
+function save(){try{localStorage.setItem(SK,JSON.stringify({S,R,L}))}catch(e){}}
+const unit=()=>S.un=='en'?'bpm':'ครั้ง/นาที';
+function cls(b){if(b<S.lo||b>S.hi)return['bad','ผิดปกติ'];if(b<60||b>100)return['warn','ควรระวัง'];return['ok','ปกติ']}
+const fmt=t=>new Date(t).toLocaleString('th-TH',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
+const hm=t=>new Date(t).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit',hour12:false});
+function theme(){const r=document.documentElement;if(S.th=='sys')r.removeAttribute('data-theme');else r.setAttribute('data-theme',S.th)}
+function chart(){const days=+$('rng').value,d=R.filter(r=>r.t>Date.now()-days*864e5).slice(-24);
+  if(d.length<2){$('chart').innerHTML='<p class="sm">ข้อมูลยังไม่พอสำหรับแสดงกราฟ</p>';return}
+  const W=340,H=170,L0=34,y=v=>H-26-(Math.min(Math.max(v,40),120)-40)*(H-40)/80,x=i=>L0+i*(W-L0-10)/(d.length-1);
+  const lab=[0,1,2,3].map(k=>{const i=Math.round(k*(d.length-1)/3);return`<text x="${x(i)}" y="${H-6}" font-size="11" text-anchor="middle" fill="var(--mut)">${days>1?new Date(d[i].t).toLocaleDateString('th-TH',{day:'numeric',month:'short'}):hm(d[i].t)}</text>`}).join('');
+  $('chart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="กราฟแนวโน้มชีพจร">${[40,80,120].map(v=>`<line x1="${L0}" x2="${W-6}" y1="${y(v)}" y2="${y(v)}" stroke="var(--bd)"/><text x="0" y="${y(v)+4}" font-size="11" fill="var(--mut)">${v}</text>`).join('')}<polyline fill="none" stroke="var(--pri)" stroke-width="3" stroke-linejoin="round" points="${d.map((r,i)=>x(i)+','+y(r.b)).join(' ')}"/>${d.map((r,i)=>`<circle cx="${x(i)}" cy="${y(r.b)}" r="3.5" fill="var(--pri)"/>`).join('')}${lab}</svg>`}
+function hist(){const lim=Date.now()-hd*864e5;
+  $('tb').innerHTML=R.filter(r=>r.t>lim).reverse().map(r=>{const[c,t]=cls(r.b);return`<tr><td>${fmt(r.t)}</td><td>${r.b} ${unit()}</td><td><span class="badge ${c}">${t}</span></td></tr>`}).join('')}
+function render(){const r=R[R.length-1];document.querySelectorAll('.ul').forEach(e=>e.textContent=unit());
+  if(r){const[c,t]=cls(r.b);$('bpm').textContent=r.b;$('st').className='badge '+c;$('st').textContent=(c=='ok'?'✔ ':c=='warn'?'⚠ ':'❗ ')+t;$('when').textContent=fmt(r.t);
+    $('msg').textContent=c=='ok'?'ไม่พบเงื่อนไขแจ้งเตือน ติดตามข้อมูลต่อเนื่อง':c=='warn'?'ค่าอยู่นอกช่วงปกติเล็กน้อย ควรวัดซ้ำและสังเกตอาการ':'ควรติดต่อผู้ดูแลหรือแพทย์ทันที'}
+  chart();hist();$('log').innerHTML=L.slice(-3).reverse().map(l=>`🔔 ${l}`).join('<br>');
+  $('sAl').checked=S.al;$('sUn').value=S.un;$('sTh').value=S.th;$('gn').value=S.g;$('gp').value=S.p;$('un').value=S.u;$('lo').value=S.lo;$('hh').value=S.hi}
+function go(v){document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.v==v));
+  ['home','hist','set','about'].forEach(k=>$('v-'+k).classList.toggle('hid',k!=v));window.scrollTo(0,0)}
+function add(b){b=Math.round(+b);if(!(b>=20&&b<=250)){$('inp').focus();return}
+  R.push({b,t:Date.now()});if(R.length>600)R.shift();
+  if(cls(b)[0]=='bad'&&S.al){L.push(`${hm(Date.now())} ส่งแจ้งเตือนถึง ${S.g||'ผู้ดูแล'}${S.p?' ('+S.p+')':''} ค่า ${b} (จำลอง)`);
+    $('abpm').textContent=b+' '+unit();$('acall').href='tel:'+(S.p.replace(/[^0-9+]/g,'')||'1669');$('alert').style.display='flex';
+    try{if('Notification' in window&&Notification.permission=='granted')new Notification('HeartGuard AI',{body:`${S.u||'ผู้สูงอายุ'} ชีพจร ${b} ผิดปกติ`})}catch(e){}}
+  save();render();$('inp').value=''}
+$('add').onclick=()=>add($('inp').value);
+$('rnd').onclick=()=>add(62+Math.random()*34);
+$('hi').onclick=()=>add(Math.random()<.5?32+Math.random()*6:125+Math.random()*30);
+$('ax').onclick=()=>$('alert').style.display='none';
+$('amore').onclick=e=>{e.preventDefault();$('alert').style.display='none';go('hist')};
+$('rng').onchange=chart;
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{hd=+b.dataset.d;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x==b));hist()});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+$('sTh').onchange=()=>{S.th=$('sTh').value;theme()};
+$('save').onclick=()=>{S.al=$('sAl').checked;S.un=$('sUn').value;S.th=$('sTh').value;S.g=$('gn').value.trim();S.p=$('gp').value.trim();S.u=$('un').value.trim();S.lo=+$('lo').value||40;S.hi=+$('hh').value||120;
+  theme();save();render();$('saved').textContent='บันทึกการตั้งค่าแล้ว ✓';
+  try{if(S.al&&'Notification' in window&&Notification.permission=='default')Notification.requestPermission()}catch(e){}};
+$('reset').onclick=()=>{try{localStorage.removeItem(SK)}catch(e){}L=[];seed();save();render()};
+let SK='hg2',reg=false,U=null;
+const hash=async s=>{try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('hg|'+s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return 'p|'+s}};
+const ukey=(f,l)=>(f.trim()+' '+l.trim()).toLowerCase();
+function users(){try{return JSON.parse(localStorage.getItem('hgu')||'{}')}catch(e){return{}}}
+async function demo(){const u=users(),k=ukey('สมกิจ','รวยมาก');if(!u[k]){u[k]={f:'สมกิจ',l:'รวยมาก',h:await hash('101010')};try{localStorage.setItem('hgu',JSON.stringify(u))}catch(e){}}}
+function enter(k,u){U=u;SK='hg2_'+k;try{localStorage.setItem('hgs',k)}catch(e){}
+  S={g:'',p:'',u:u.f+' '+u.l,lo:40,hi:120,al:true,un:'th',th:'light'};R=[];L=[];load();theme();render();
+  document.querySelector('.av').textContent='👤 '+u.f;$('login').classList.add('hid');$('lp').value='';go('home')}
+async function auth(){const f=$('lf').value,l=$('ll').value,p=$('lp').value,e=$('lerr');
+  if(!f.trim()||!l.trim()||!p){e.textContent='กรุณากรอกชื่อ นามสกุล และรหัสผ่านให้ครบ';return}
+  const us=users(),k=ukey(f,l),h=await hash(p);
+  if(reg){if(p.length<6){e.textContent='รหัสผ่านต้องมีอย่างน้อย 6 ตัว';return}
+    if(us[k]){e.textContent='ชื่อนี้มีบัญชีแล้ว';return}
+    us[k]={f:f.trim(),l:l.trim(),h};try{localStorage.setItem('hgu',JSON.stringify(us))}catch(x){}}
+  else if(!us[k]||us[k].h!==h){e.textContent='ชื่อ นามสกุล หรือรหัสผ่านไม่ถูกต้อง';return}
+  e.textContent='';enter(k,us[k])}
+$('lsw').onclick=()=>{reg=!reg;$('lt').textContent=reg?'สมัครใช้งานใหม่':'เข้าสู่ระบบ';$('lgo').textContent=reg?'สมัครและเข้าใช้งาน':'เข้าสู่ระบบ';$('lsw').textContent=reg?'มีบัญชีแล้ว? เข้าสู่ระบบ':'สมัครใช้งานใหม่';$('lerr').textContent=''};
+$('lgo').onclick=auth;$('lp').onkeydown=e=>{if(e.key=='Enter')auth()};
+$('out').onclick=()=>{try{localStorage.removeItem('hgs')}catch(e){}$('alert').style.display='none';$('lf').value='';$('ll').value='';$('lp').value='';document.querySelector('.av').textContent='👤';$('login').classList.remove('hid')};
+(async()=>{await demo();setTimeout(()=>{window.__ok=1;let k=null;try{k=localStorage.getItem('hgs')}catch(e){}const us=users();
+  if(k&&us[k])enter(k,us[k]);else $('login').classList.remove('hid');
+  $('splash').classList.add('out');setTimeout(()=>$('splash').classList.add('hid'),600)},2600)})();
+</script>
+</body>
+</html>
