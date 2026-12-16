@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>HeartGuard AI</title>
+<meta name="claude:search" content="แอปเว็บติดตามอัตราการเต้นของหัวใจผู้สูงอายุ มีหน้าโหลดเริ่มต้น หน้าเข้าสู่ระบบด้วยชื่อ นามสกุล รหัสผ่าน หน้าหลักแสดงชีพจรและกราฟ หน้าแจ้งเตือนสีแดงเมื่อผิดปกติ ประวัติการวัด 7/30/90 วัน และตั้งค่า โทนฟ้าแดงคล้ายแอปสุขภาพ">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eaf1ff;--card:#fff;--tx:#14213d;--mut:#5b6b8c;--pri:#2563eb;--sel:#dbe7ff;--ok:#16a34a;--okbg:#c9f5dc;--warn:#d97706;--warnbg:#fef3c7;--bad:#c62828;--badbg:#fde2e2;--bd:#d6e2f7;--ttl:#14275c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a2e;--card:#18263f;--tx:#e8eefc;--mut:#9fb0d0;--pri:#6b97ff;--sel:#243a64;--okbg:#12361f;--warnbg:#3a2a0a;--badbg:#3d1616;--bd:#2a3b5c;--ttl:#e8eefc}}
+:root[data-theme="dark"]{--bg:#0f1a2e;--card:#18263f;--tx:#e8eefc;--mut:#9fb0d0;--pri:#6b97ff;--sel:#243a64;--okbg:#12361f;--warnbg:#3a2a0a;--badbg:#3d1616;--bd:#2a3b5c;--ttl:#e8eefc}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:'Noto Sans Thai',system-ui,sans-serif;font-size:18px;line-height:1.5}
+.hid{display:none!important}
+#splash{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:linear-gradient(#f3f7ff,#cfe0ff 60%,#9fc0ff);color:#14275c;transition:opacity .5s;padding:20px}
+#splash.out{opacity:0;pointer-events:none}
+#splash h1{font-size:44px;margin:8px 0 0}#splash h1 b{color:#6d4bff}
+.spin{width:40px;height:40px;border:4px solid #b9cdf5;border-top-color:#2563eb;border-radius:50%;animation:sp 1s linear infinite;margin:50px auto 10px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.wave{position:absolute;left:0;right:0;bottom:0;height:90px;background:linear-gradient(#3b82f6,#1d4ed8);clip-path:ellipse(75% 100% at 50% 100%);opacity:.9}
+.shell{display:grid;grid-template-columns:1fr;min-height:100vh}
+.top{display:flex;align-items:center;gap:8px;padding:12px 16px;font-weight:700;font-size:22px;color:var(--ttl);background:linear-gradient(90deg,var(--card),var(--sel))}
+.top b{color:#6d4bff}.top .av{margin-left:auto;font-size:26px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--bd);display:flex;padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+nav button{flex:1;background:none;color:var(--mut);border-radius:0;font-size:14px;min-height:62px;padding:6px 2px}
+nav button.on{color:var(--pri);background:var(--sel)}
+main{padding:12px 14px 100px;max-width:760px;width:100%;margin:0 auto}
+@media(min-width:760px){.shell{grid-template-columns:210px 1fr;grid-template-rows:auto 1fr}.top{grid-column:1/3}
+nav{position:static;grid-row:2;flex-direction:column;border:0;background:transparent;padding:14px 10px;gap:4px;align-self:start}
+nav button{flex:none;text-align:left;border-radius:12px;font-size:17px;min-height:48px;padding:8px 14px}nav button br{display:none}main{padding-bottom:30px}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:16px;margin:0 0 14px;box-shadow:0 2px 10px rgba(37,99,235,.07)}
+h2{margin:0 0 8px;font-size:21px;color:var(--ttl)}
+.big{font-size:72px;font-weight:700;line-height:1}
+.badge{display:inline-block;padding:4px 16px;border-radius:99px;font-weight:700}
+.ok{background:var(--okbg);color:var(--ok)}.warn{background:var(--warnbg);color:var(--warn)}.bad{background:var(--badbg);color:var(--bad)}
+button,input,select{font:inherit;color:inherit}
+button{border:0;border-radius:14px;padding:12px 18px;font-weight:700;background:var(--pri);color:#fff;min-height:48px;cursor:pointer}
+button.sec{background:transparent;color:var(--pri);border:2px solid var(--pri)}
+input,select{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--bd);background:var(--card);min-height:48px}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+.sp{display:flex;justify-content:space-between;align-items:center;gap:10px}
+label{display:block;margin:10px 0 4px;color:var(--mut);font-size:16px}
+.tabs{display:flex;gap:8px;margin-bottom:10px}.tabs button{flex:1;background:var(--sel);color:var(--pri)}.tabs button.on{background:var(--pri);color:#fff}
+.tw{max-height:360px;overflow:auto}table{width:100%;border-collapse:collapse;font-size:16px}th,td{padding:10px 6px;border-bottom:1px solid var(--bd);text-align:left}th{position:sticky;top:0;background:var(--card)}
+.sm{font-size:15px;color:var(--mut)}
+.set{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--bd)}.set select{width:150px}
+.sw{position:relative;width:60px;height:34px;flex:none}.sw input{opacity:0;position:absolute;inset:0;width:100%;height:100%;margin:0;z-index:2;cursor:pointer}.sw i{position:absolute;inset:0;background:#9aa8c4;border-radius:99px;transition:.2s}.sw i:after{content:"";position:absolute;width:26px;height:26px;left:4px;top:4px;border-radius:50%;background:#fff;transition:.2s}.sw input:checked+i{background:var(--pri)}.sw input:checked+i:after{left:30px}
+#alert{position:fixed;inset:0;z-index:40;background:linear-gradient(#fff1f1,#ffd9d9);color:#7f1d1d;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;overflow:auto}
+#alert .x{position:absolute;right:16px;top:calc(16px + env(safe-area-inset-top,0px));background:#fff;color:#222;border-radius:50%;width:44px;height:44px;padding:0}
+#alert .box{background:rgba(255,255,255,.55);border-radius:22px;padding:18px;max-width:420px;width:100%}
+#alert h2{color:#b91c1c;font-size:26px}
+#alert .b{display:block;width:100%;max-width:420px;margin:12px auto 0;text-decoration:none;font-weight:700;border-radius:99px;padding:14px}
+.call{background:#c62828;color:#fff}.more{background:#fff;color:#14213d;border:2px solid #14213d}
+.dis{font-size:14px;color:var(--mut)}
+#login{position:fixed;inset:0;z-index:45;background:var(--bg);overflow:auto;display:flex;align-items:center;justify-content:center;padding:20px}
+.lbox{background:var(--card);border:1px solid var(--bd);border-radius:22px;padding:22px;max-width:400px;width:100%;text-align:center}
+.lbox h1{font-size:30px;margin:4px 0;color:var(--ttl)}.lbox h1 b{color:#6d4bff}.lbox label{text-align:left}
+
+.reg-extra{display:none;text-align:left;margin-top:12px;border-top:1px solid var(--bd);padding-top:8px}
+.reg-extra.show{display:block}
+textarea{font:inherit;color:inherit;width:100%;min-height:90px;padding:12px;border:1px solid var(--bd);border-radius:12px;background:var(--card)}
+.risk-item{border-left:5px solid var(--warn);padding:10px 12px;background:var(--warnbg);border-radius:10px;margin:10px 0}
+.danger-note{color:#b91c1c;font-weight:700;background:var(--badbg);padding:12px;border-radius:12px}
+.chatlog{display:flex;flex-direction:column;gap:10px;margin:12px 0}
+.chatmsg{padding:11px 13px;border-radius:14px;max-width:92%;background:var(--sel)}
+.chatmsg.me{align-self:flex-end;background:var(--pri);color:white}
+.profile-grid{display:grid;grid-template-columns:1fr;gap:4px}
+@media(min-width:520px){.profile-grid{grid-template-columns:1fr 1fr}}
+nav button{font-size:13px}
+</style>
+</head>
+<body>
+<script>
+window.onerror=function(m,u,l){window.__err=m+' (บรรทัด '+l+')'};
+setTimeout(function(){if(window.__ok)return;var s=document.getElementById('splash'),g=document.getElementById('login'),e=document.getElementById('lerr');
+if(s)s.style.display='none';if(g)g.classList.remove('hid');if(e)e.textContent='ระบบโหลดไม่สมบูรณ์ '+(window.__err||'');},5000);
+</script>
+<svg width="0" height="0" style="position:absolute"><defs>
+<linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5a6e"/><stop offset="1" stop-color="#d1245c"/></linearGradient>
+<symbol id="logo" viewBox="0 0 110 110"><path d="M50 92C8 62 4 30 26 19c13-6 21 1 24 9 3-8 11-15 24-9 22 11 18 43-24 73z" fill="url(#hg)"/><polyline points="14,52 34,52 42,36 54,68 62,46 70,52 84,52" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M80 58l22 6v14c0 12-10 18-22 23-12-5-22-11-22-23V64z" fill="#2563eb" stroke="#fff" stroke-width="3"/><path d="M80 70v18M71 79h18" stroke="#fff" stroke-width="5" stroke-linecap="round"/></symbol></defs></svg>
+
+<div id="splash">
+  <svg width="150" height="150"><use href="#logo"/></svg>
+  <h1>HeartGuard <b>AI</b></h1>
+  <div style="font-size:21px">ดูแลหัวใจ ใส่ใจทุกช่วงชีวิต</div>
+  <div class="spin"></div><div>กำลังเริ่มต้นระบบ...</div>
+  <div class="wave"></div>
+</div>
+
+<div id="login" class="hid"><div class="lbox">
+  <svg width="90" height="90"><use href="#logo"/></svg><h1>HeartGuard <b>AI</b></h1>
+  <h2 id="lt">เข้าสู่ระบบ</h2>
+  <label for="lf">ชื่อ</label><input id="lf" autocomplete="given-name">
+  <label for="ll">นามสกุล</label><input id="ll" autocomplete="family-name">
+  <label for="lp">รหัสผ่าน</label><input id="lp" type="password" autocomplete="current-password">
+  <div id="reg-extra" class="reg-extra">
+    <label>อายุ (ปี)</label><input id="reg-age" type="number" min="1" max="120">
+    <label>โรคประจำตัว (ถ้ามี)</label><textarea id="reg-conditions" placeholder="เช่น เบาหวาน โรคหัวใจ หรือไม่มี"></textarea>
+    <label>ยาที่ใช้อยู่ (ถ้ามี)</label><textarea id="reg-meds" placeholder="ระบุชื่อยา หรือไม่มี"></textarea>
+    <label>เบอร์ติดต่อ</label><input id="reg-phone" type="tel">
+    <h2 style="margin-top:14px;text-align:left">ข้อมูลผู้ดูแล</h2>
+    <label>ชื่อผู้ดูแล</label><input id="reg-care-first">
+    <label>นามสกุลผู้ดูแล</label><input id="reg-care-last">
+    <label>สถานะ / ความสัมพันธ์</label><input id="reg-care-relation" placeholder="เช่น บุตร ญาติ ผู้ดูแล">
+    <label>เบอร์ติดต่อฉุกเฉิน</label><input id="reg-care-phone" type="tel">
+  </div>
+  <div id="lerr" class="sm" style="color:var(--bad);min-height:26px"></div>
+  <button id="lgo" style="width:100%">เข้าสู่ระบบ</button>
+  <button class="sec" id="lsw" style="width:100%;margin-top:8px">สมัครใช้งานใหม่</button>
+  <p class="sm">บัญชีทดลอง: สมกิจ รวยมาก / รหัส 101010</p>
+</div></div>
+<div class="shell">
+  <div class="top"><svg width="34" height="34"><use href="#logo"/></svg>HeartGuard&nbsp;<b>AI</b><span class="av">👤</span></div>
+  <nav>
+    <button data-v="home" class="on">🏠<br>หน้าหลัก</button>
+    <button data-v="hist">🕒<br>ประวัติข้อมูล</button>
+    <button data-v="risk">🩺<br>ความเสี่ยง</button>
+    <button data-v="ai">🤖<br>ถาม AI</button>
+    <button data-v="profile">👤<br>ข้อมูลสุขภาพ</button>
+    <button data-v="set">⚙️<br>ตั้งค่า</button>
+    <button data-v="about">ℹ️<br>เกี่ยวกับเรา</button>
+  </nav>
+  <main>
+    <section id="v-home">
+      <div class="card">
+        <h2>❤️ อัตราการเต้นของหัวใจปัจจุบัน</h2>
+        <div class="sp"><div><span class="big" id="bpm">--</span> <span class="ul"></span></div>
+          <svg viewBox="0 0 120 60" width="130" aria-hidden="true"><polyline fill="none" stroke="#3b82f6" stroke-width="2.5" points="0,36 30,36 38,10 48,52 56,24 66,36 100,36"/><text x="102" y="42" font-size="22">❤️</text></svg></div>
+        <p><span class="badge" id="st">-</span> <span class="sm" id="when"></span></p>
+        <div id="msg"></div>
+      </div>
+      <div class="card">
+        <div class="sp"><h2 style="margin:0">แนวโน้มอัตราการเต้นหัวใจ</h2><select id="rng" style="width:100px"><option value="1">1 วัน</option><option value="7">7 วัน</option></select></div>
+        <div id="chart"></div>
+      </div>
+      <div class="card">
+        <label for="inp" style="margin-top:0">บันทึกค่าชีพจรที่วัดได้</label>
+        <div class="row"><input id="inp" type="number" inputmode="numeric" min="20" max="250" placeholder="เช่น 72"><button id="add">บันทึก</button></div>
+        <div class="row" style="margin-top:8px"><button class="sec" id="rnd">สุ่มค่าปกติ</button><button class="sec" id="hi">ทดสอบค่าผิดปกติ</button></div>
+        <div id="log" class="sm" style="margin-top:10px"></div>
+      </div>
+    </section>
+
+    <section id="v-hist" class="hid">
+      <div class="card"><h2>🕒 ประวัติการวัดข้อมูล</h2>
+        <div class="tabs"><button data-d="7" class="on">7 วัน</button><button data-d="30">30 วัน</button><button data-d="90">90 วัน</button></div>
+        <div class="tw"><table><thead><tr><th>วันที่ - เวลา</th><th>อัตราการเต้นหัวใจ</th><th>สถานะ</th></tr></thead><tbody id="tb"></tbody></table></div>
+      </div>
+    </section>
+
+    <section id="v-set" class="hid">
+      <div class="card"><h2>⚙️ การตั้งค่า</h2>
+        <div class="set"><span>🔔 การแจ้งเตือน</span><span class="sw"><input type="checkbox" id="sAl" aria-label="การแจ้งเตือน"><i></i></span></div>
+        <div class="set"><span>📊 หน่วยการแสดงผล</span><select id="sUn"><option value="th">ครั้ง/นาที</option><option value="en">bpm</option></select></div>
+        <div class="set" style="border:0"><span>🎨 ธีมแอปพลิเคชัน</span><select id="sTh"><option value="light">โหมดสว่าง</option><option value="dark">โหมดมืด</option><option value="sys">ตามระบบ</option></select></div>
+      </div>
+      <div class="card"><h2>ผู้ดูแลและเกณฑ์แจ้งเตือน</h2>
+        <label for="un">ชื่อผู้สูงอายุ</label><input id="un" placeholder="เช่น คุณยาย">
+        <label for="gn">ชื่อผู้ดูแล</label><input id="gn" placeholder="เช่น ลูกสาว">
+        <label for="gp">เบอร์โทรผู้ดูแล/แพทย์</label><input id="gp" type="tel" inputmode="tel" placeholder="08x-xxx-xxxx">
+        <div class="row"><div><label for="lo">ต่ำกว่านี้ = ผิดปกติ</label><input id="lo" type="number" inputmode="numeric"></div><div><label for="hh">สูงกว่านี้ = ผิดปกติ</label><input id="hh" type="number" inputmode="numeric"></div></div>
+        <p class="sm">ช่วง 60–100 = ปกติ ส่วนที่เหลือ = ควรระวัง เกณฑ์เป็นค่าทดสอบ ไม่ใช่เกณฑ์ทางการแพทย์</p>
+      </div>
+      <button id="save" style="width:100%;border-radius:99px">💾 บันทึกการตั้งค่า</button>
+      <p class="sm" id="saved"></p>
+      <button class="sec" id="reset" style="width:100%;margin-top:6px">ล้างข้อมูลและสร้างข้อมูลตัวอย่างใหม่</button>
+      <button id="out" style="width:100%;margin-top:10px;background:var(--bad)">ออกจากระบบ</button>
+    </section>
+
+    <section id="v-risk" class="hid">
+      <div class="card">
+        <h2>🩺 ความเสี่ยงที่อาจเกี่ยวข้องและวิธีการดูแล</h2>
+        <p class="sm">ระบบพิจารณาค่าชีพจรล่าสุดร่วมกับอายุและข้อมูลสุขภาพที่บันทึกไว้ ข้อมูลนี้เป็นเพียงการคัดกรองเบื้องต้น ไม่สามารถระบุหรือวินิจฉัยโรคได้</p>
+        <div id="risk-summary"></div>
+        <h2 style="margin-top:18px">อาการที่ควรสังเกต</h2>
+        <ul>
+          <li>ใจสั่นหรือรู้สึกว่าหัวใจเต้นเร็ว/ช้าผิดปกติ</li>
+          <li>เหนื่อยง่ายผิดปกติ หรือหายใจไม่สะดวก</li>
+          <li>เวียนศีรษะ หน้ามืด หรืออ่อนเพลียผิดปกติ</li>
+          <li>เจ็บหรือแน่นหน้าอก</li>
+        </ul>
+        <div class="danger-note">หากมีอาการเจ็บหน้าอก หายใจลำบาก เป็นลม หรืออาการรุนแรง ให้ขอความช่วยเหลือทางการแพทย์ทันที โทร 1669 ในกรณีฉุกเฉิน</div>
+        <h2 style="margin-top:18px">วิธีดูแลเบื้องต้น</h2>
+        <ul>
+          <li>นั่งพักและวัดชีพจรซ้ำเมื่ออยู่ในสภาวะสงบ</li>
+          <li>จดบันทึกค่า เวลา และอาการที่เกิดขึ้น</li>
+          <li>รับประทานยาตามแพทย์สั่ง ไม่หยุดหรือปรับยาเอง</li>
+          <li>ปรึกษาแพทย์หากค่าผิดปกติซ้ำ ๆ หรือมีอาการร่วม</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="v-ai" class="hid">
+      <div class="card">
+        <h2>🤖 HeartGuard AI Assistant</h2>
+        <p class="sm">สอบถามข้อมูลทั่วไปเกี่ยวกับชีพจร ความเสี่ยง และการดูแลสุขภาพได้ คำตอบในต้นแบบนี้เป็นคำตอบตัวอย่าง ยังไม่ได้เชื่อมต่อ AI ทางการแพทย์จริง</p>
+        <div id="chatlog" class="chatlog"><div class="chatmsg">สวัสดีครับ สามารถถามเกี่ยวกับอัตราการเต้นของหัวใจหรือวิธีดูแลสุขภาพเบื้องต้นได้ครับ</div></div>
+        <p class="sm"><b>หัวข้อที่สอบถามได้:</b> เบาหวาน · โรคหัวใจ · ความดันโลหิตสูง · มะเร็งและผลข้างเคียงการรักษา · โรคไต · โรคไทรอยด์ · ผลของยาต่อชีพจร · อาการผิดปกติ</p>
+        <label for="chatinput">พิมพ์คำถาม</label>
+        <textarea id="chatinput" placeholder="เช่น ทำไมหัวใจเต้นเร็วขณะพัก?"></textarea>
+        <button id="chatsend" style="width:100%;margin-top:8px">ส่งคำถาม</button>
+        <p class="sm">หากมีอาการฉุกเฉิน อย่ารอคำตอบจาก AI ให้ติดต่อหน่วยแพทย์ฉุกเฉินทันที</p>
+      </div>
+    </section>
+
+    <section id="v-profile" class="hid">
+      <div class="card">
+        <h2>👤 ข้อมูลส่วนตัวและสุขภาพ</h2>
+        <div id="profile-view" class="profile-grid"></div>
+        <button class="sec" id="edit-profile" style="width:100%;margin-top:14px">แก้ไขข้อมูลสุขภาพ</button>
+        <div id="profile-edit" class="hid">
+          <label>ชื่อ</label><input id="pf-first">
+          <label>นามสกุล</label><input id="pf-last">
+          <label>อายุ (ปี)</label><input id="pf-age" type="number" min="1" max="120">
+          <label>โรคประจำตัว (ถ้ามี)</label><textarea id="pf-conditions" placeholder="เช่น เบาหวาน โรคหัวใจ หรือไม่มี"></textarea>
+          <label>ยาที่ใช้อยู่ (ถ้ามี)</label><textarea id="pf-meds" placeholder="ระบุชื่อยา หรือไม่มี"></textarea>
+          <label>เบอร์ติดต่อ</label><input id="pf-phone" type="tel">
+          <h2 style="margin-top:16px">ข้อมูลผู้ดูแล</h2>
+          <label>ชื่อผู้ดูแล</label><input id="pf-care-first">
+          <label>นามสกุลผู้ดูแล</label><input id="pf-care-last">
+          <label>สถานะ / ความสัมพันธ์</label><input id="pf-care-relation" placeholder="เช่น บุตร ญาติ ผู้ดูแล">
+          <label>เบอร์ติดต่อฉุกเฉิน</label><input id="pf-care-phone" type="tel">
+          <button id="save-profile" style="width:100%;margin-top:12px">บันทึกข้อมูล</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="v-about" class="hid">
+      <div class="card"><h2>เกี่ยวกับเรา</h2>
+        <p>HeartGuard AI ช่วยผู้สูงอายุและผู้ดูแลติดตามอัตราการเต้นของหัวใจ สังเกตความเปลี่ยนแปลง และแจ้งเตือนเมื่อพบค่าที่ควรตรวจสอบ</p>
+        <p class="sm">เวอร์ชันต้นแบบ ใช้ข้อมูลตัวอย่าง การแจ้งเตือนผู้ดูแลเป็นการจำลอง</p></div>
+    </section>
+    <p class="dis">⚠️ เครื่องมือช่วยติดตามเบื้องต้น ไม่ใช่การวินิจฉัยโรค หากเจ็บหน้าอก หน้ามืด หายใจไม่ออก โทร 1669 ทันที</p>
+  </main>
+</div>
+
+<div id="alert">
+  <button class="x" id="ax" aria-label="ปิด">✕</button>
+  <svg width="120" height="110" viewBox="0 0 120 110" aria-hidden="true"><path d="M60 10L112 98H8z" fill="none" stroke="#c62828" stroke-width="9" stroke-linejoin="round"/><path d="M60 40v28" stroke="#c62828" stroke-width="9" stroke-linecap="round"/><circle cx="60" cy="82" r="5.5" fill="#c62828"/></svg>
+  <div class="box"><h2>พบความผิดปกติ<br>ของอัตราการเต้นหัวใจ</h2><div class="big" id="abpm" style="font-size:46px"></div>
+    <p style="font-size:21px;margin:8px 0 0">กรุณาปรึกษาแพทย์<br>หรือผู้ดูแลโดยด่วน</p></div>
+  <a class="b call" id="acall" href="tel:1669">📞 ติดต่อแพทย์</a>
+  <a class="b more" id="amore" href="#">ดูรายละเอียดเพิ่มเติม</a>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+let SK='hg2'; let S={g:'',p:'',u:'',lo:40,hi:120,al:true,un:'th',th:'light'},R=[],L=[],hd=7;
+function seed(){R=[];const n=Date.now(),d0=new Date();d0.setHours(0,0,0,0);let x=7;
+  for(let d=90;d>=0;d--)for(const h of [9,12,15,18]){const t=d0.getTime()-d*864e5+h*36e5;if(t>n)continue;
+    x=(x*9301+49297)%233280;let b=Math.round(62+x/233280*30);if(x%41==0)b=104+x%12;if(x%97==0)b=54;R.push({b,t})}}
+function load(){try{const a=localStorage.getItem(SK);if(a){const d=JSON.parse(a);S=Object.assign(S,d.S);R=d.R||[];L=d.L||[];if(R.length)return}}catch(e){}seed()}
+function save(){try{localStorage.setItem(SK,JSON.stringify({S,R,L}))}catch(e){}}
+const unit=()=>S.un=='en'?'bpm':'ครั้ง/นาที';
+function cls(b){if(b<S.lo||b>S.hi)return['bad','ผิดปกติ'];if(b<60||b>100)return['warn','ควรระวัง'];return['ok','ปกติ']}
+const fmt=t=>new Date(t).toLocaleString('th-TH',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
+const hm=t=>new Date(t).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit',hour12:false});
+function theme(){const r=document.documentElement;if(S.th=='sys')r.removeAttribute('data-theme');else r.setAttribute('data-theme',S.th)}
+function chart(){const days=+$('rng').value,d=R.filter(r=>r.t>Date.now()-days*864e5).slice(-24);
+  if(d.length<2){$('chart').innerHTML='<p class="sm">ข้อมูลยังไม่พอสำหรับแสดงกราฟ</p>';return}
+  const W=340,H=170,L0=34,y=v=>H-26-(Math.min(Math.max(v,40),120)-40)*(H-40)/80,x=i=>L0+i*(W-L0-10)/(d.length-1);
+  const lab=[0,1,2,3].map(k=>{const i=Math.round(k*(d.length-1)/3);return`<text x="${x(i)}" y="${H-6}" font-size="11" text-anchor="middle" fill="var(--mut)">${days>1?new Date(d[i].t).toLocaleDateString('th-TH',{day:'numeric',month:'short'}):hm(d[i].t)}</text>`}).join('');
+  $('chart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="กราฟแนวโน้มชีพจร">${[40,80,120].map(v=>`<line x1="${L0}" x2="${W-6}" y1="${y(v)}" y2="${y(v)}" stroke="var(--bd)"/><text x="0" y="${y(v)+4}" font-size="11" fill="var(--mut)">${v}</text>`).join('')}<polyline fill="none" stroke="var(--pri)" stroke-width="3" stroke-linejoin="round" points="${d.map((r,i)=>x(i)+','+y(r.b)).join(' ')}"/>${d.map((r,i)=>`<circle cx="${x(i)}" cy="${y(r.b)}" r="3.5" fill="var(--pri)"/>`).join('')}${lab}</svg>`}
+function hist(){const lim=Date.now()-hd*864e5;
+  $('tb').innerHTML=R.filter(r=>r.t>lim).reverse().map(r=>{const[c,t]=cls(r.b);return`<tr><td>${fmt(r.t)}</td><td>${r.b} ${unit()}</td><td><span class="badge ${c}">${t}</span></td></tr>`}).join('')}
+function render(){const r=R[R.length-1];document.querySelectorAll('.ul').forEach(e=>e.textContent=unit());
+  if(r){const[c,t]=cls(r.b);$('bpm').textContent=r.b;$('st').className='badge '+c;$('st').textContent=(c=='ok'?'✔ ':c=='warn'?'⚠ ':'❗ ')+t;$('when').textContent=fmt(r.t);
+    $('msg').textContent=c=='ok'?'ไม่พบเงื่อนไขแจ้งเตือน ติดตามข้อมูลต่อเนื่อง':c=='warn'?'ค่าอยู่นอกช่วงปกติเล็กน้อย ควรวัดซ้ำและสังเกตอาการ':'ควรติดต่อผู้ดูแลหรือแพทย์ทันที'}
+  chart();hist();$('log').innerHTML=L.slice(-3).reverse().map(l=>`🔔 ${l}`).join('<br>');
+  $('sAl').checked=S.al;$('sUn').value=S.un;$('sTh').value=S.th;$('gn').value=S.g;$('gp').value=S.p;$('un').value=S.u;$('lo').value=S.lo;$('hh').value=S.hi}
+function go(v){document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.v==v));
+  ['home','hist','set','about'].forEach(k=>$('v-'+k).classList.toggle('hid',k!=v));window.scrollTo(0,0)}
+function add(b){b=Math.round(+b);if(!(b>=20&&b<=250)){$('inp').focus();return}
+  R.push({b,t:Date.now()});if(R.length>600)R.shift();
+  if(cls(b)[0]=='bad'&&S.al){L.push(`${hm(Date.now())} ส่งแจ้งเตือนถึง ${S.g||'ผู้ดูแล'}${S.p?' ('+S.p+')':''} ค่า ${b} (จำลอง)`);
+    $('abpm').textContent=b+' '+unit();$('acall').href='tel:'+(S.p.replace(/[^0-9+]/g,'')||'1669');$('alert').style.display='flex';
+    try{if('Notification' in window&&Notification.permission=='granted')new Notification('HeartGuard AI',{body:`${S.u||'ผู้สูงอายุ'} ชีพจร ${b} ผิดปกติ`})}catch(e){}}
+  save();render();$('inp').value=''}
+$('add').onclick=()=>add($('inp').value);
+$('rnd').onclick=()=>add(62+Math.random()*34);
+$('hi').onclick=()=>add(Math.random()<.5?32+Math.random()*6:125+Math.random()*30);
+$('ax').onclick=()=>$('alert').style.display='none';
+$('amore').onclick=e=>{e.preventDefault();$('alert').style.display='none';go('hist')};
+$('rng').onchange=chart;
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{hd=+b.dataset.d;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x==b));hist()});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+$('sTh').onchange=()=>{S.th=$('sTh').value;theme()};
+$('save').onclick=()=>{S.al=$('sAl').checked;S.un=$('sUn').value;S.th=$('sTh').value;S.g=$('gn').value.trim();S.p=$('gp').value.trim();S.u=$('un').value.trim();S.lo=+$('lo').value||40;S.hi=+$('hh').value||120;
+  theme();save();render();$('saved').textContent='บันทึกการตั้งค่าแล้ว ✓';
+  try{if(S.al&&'Notification' in window&&Notification.permission=='default')Notification.requestPermission()}catch(e){}};
+$('reset').onclick=()=>{try{localStorage.removeItem(SK)}catch(e){}L=[];seed();save();render()};
+let reg=false,U=null;
+const hash=async s=>{try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('hg|'+s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return 'p|'+s}};
+const ukey=(f,l)=>(f.trim()+' '+l.trim()).toLowerCase();
+function users(){try{return JSON.parse(localStorage.getItem('hgu')||'{}')}catch(e){return{}}}
+async function demo(){const u=users(),k=ukey('สมกิจ','รวยมาก');if(!u[k]){u[k]={f:'สมกิจ',l:'รวยมาก',h:await hash('101010')};try{localStorage.setItem('hgu',JSON.stringify(u))}catch(e){}}}
+function enter(k,u){U=u;SK='hg2_'+k;try{localStorage.setItem('hgs',k)}catch(e){}
+  S={g:'',p:'',u:u.f+' '+u.l,lo:40,hi:120,al:true,un:'th',th:'light'};R=[];L=[];load();theme();render();
+  document.querySelector('.av').textContent='👤 '+u.f;$('login').classList.add('hid');$('lp').value='';go('home')}
+async function auth(){const f=$('lf').value,l=$('ll').value,p=$('lp').value,e=$('lerr');
+  if(!f.trim()||!l.trim()||!p){e.textContent='กรุณากรอกชื่อ นามสกุล และรหัสผ่านให้ครบ';return}
+  const us=users(),k=ukey(f,l),h=await hash(p);
+  if(reg){if(p.length<6){e.textContent='รหัสผ่านต้องมีอย่างน้อย 6 ตัว';return}
+    if(us[k]){e.textContent='ชื่อนี้มีบัญชีแล้ว';return}
+    us[k]={f:f.trim(),l:l.trim(),h};try{localStorage.setItem('hgu',JSON.stringify(us))}catch(x){}}
+  else if(!us[k]||us[k].h!==h){e.textContent='ชื่อ นามสกุล หรือรหัสผ่านไม่ถูกต้อง';return}
+  e.textContent='';enter(k,us[k])}
+$('lsw').onclick=()=>{reg=!reg;$('lt').textContent=reg?'สมัครใช้งานใหม่':'เข้าสู่ระบบ';$('lgo').textContent=reg?'สมัครและเข้าใช้งาน':'เข้าสู่ระบบ';$('lsw').textContent=reg?'มีบัญชีแล้ว? เข้าสู่ระบบ':'สมัครใช้งานใหม่';$('lerr').textContent=''};
+$('lgo').onclick=auth;$('lp').onkeydown=e=>{if(e.key=='Enter')auth()};
+$('out').onclick=()=>{try{localStorage.removeItem('hgs')}catch(e){}$('alert').style.display='none';$('lf').value='';$('ll').value='';$('lp').value='';document.querySelector('.av').textContent='👤';$('login').classList.remove('hid')};
+(async()=>{await demo();setTimeout(()=>{window.__ok=1;let k=null;try{k=localStorage.getItem('hgs')}catch(e){}const us=users();
+  if(k&&us[k])enter(k,us[k]);else $('login').classList.remove('hid');
+  $('splash').classList.add('out');setTimeout(()=>$('splash').classList.add('hid'),600)},2600)})();
+</script>
+
+<script>
+/* HeartGuard AI - extended profile, risk guidance and sample assistant */
+(function(){
+  const by=id=>document.getElementById(id);
+  const oldGo=window.go;
+  const navViews=['home','hist','risk','ai','profile','set','about'];
+  function goView(v){
+    document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
+    navViews.forEach(k=>{const el=by('v-'+k);if(el)el.classList.toggle('hid',k!==v)});
+    window.scrollTo(0,0);
+    if(v==='risk') renderRisk();
+    if(v==='profile') renderProfile();
+  }
+  document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>goView(b.dataset.v));
+
+  function currentKey(){try{return localStorage.getItem('hgs')||''}catch(e){return ''}}
+  function getUsers(){try{return JSON.parse(localStorage.getItem('hgu')||'{}')}catch(e){return {}}}
+  function currentUser(){const k=currentKey();return getUsers()[k]||null}
+  function updateUserProfile(profile){
+    const k=currentKey(), users=getUsers();
+    if(!k||!users[k])return;
+    users[k].profile=profile;
+    try{localStorage.setItem('hgu',JSON.stringify(users))}catch(e){}
+  }
+  function profile(){const u=currentUser();return u&&u.profile?u.profile:{}}
+  function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+  // Registration: collect required profile and caregiver information.
+  const switchBtn=by('lsw'), loginBtn=by('lgo');
+  switchBtn.addEventListener('click',()=>{
+    setTimeout(()=>by('reg-extra').classList.toggle('show',by('lt').textContent.includes('สมัคร')),0);
+  });
+  loginBtn.onclick=async function(){
+    const f=by('lf').value.trim(), l=by('ll').value.trim(), p=by('lp').value, err=by('lerr');
+    if(!f||!l||!p){err.textContent='กรุณากรอกชื่อ นามสกุล และรหัสผ่านให้ครบ';return}
+    const isReg=by('lt').textContent.includes('สมัคร');
+    const users=getUsers(), key=(f+' '+l).toLowerCase();
+    const passHash=await hash(p);
+    if(isReg){
+      const age=Number(by('reg-age').value);
+      const phone=by('reg-phone').value.trim();
+      const carePhone=by('reg-care-phone').value.trim();
+      if(p.length<6){err.textContent='รหัสผ่านต้องมีอย่างน้อย 6 ตัว';return}
+      if(!Number.isInteger(age)||age<1||age>120){err.textContent='กรุณากรอกอายุให้ถูกต้อง';return}
+      if(!phone||!by('reg-care-first').value.trim()||!by('reg-care-last').value.trim()||!by('reg-care-relation').value.trim()||!carePhone){
+        err.textContent='กรุณากรอกเบอร์ติดต่อและข้อมูลผู้ดูแลให้ครบ';return;
+      }
+      if(users[key]){err.textContent='ชื่อนี้มีบัญชีแล้ว';return}
+      users[key]={f,l,h:passHash,profile:{
+        first:f,last:l,age,conditions:by('reg-conditions').value.trim(),meds:by('reg-meds').value.trim(),phone,
+        careFirst:by('reg-care-first').value.trim(),careLast:by('reg-care-last').value.trim(),
+        careRelation:by('reg-care-relation').value.trim(),carePhone
+      }};
+      try{localStorage.setItem('hgu',JSON.stringify(users))}catch(e){}
+      err.textContent='';
+      enter(key,users[key]);
+      return;
+    }
+    if(!users[key]||users[key].h!==passHash){err.textContent='ชื่อ นามสกุล หรือรหัสผ่านไม่ถูกต้อง';return}
+    err.textContent='';enter(key,users[key]);
+  };
+
+  function renderProfile(){
+    const p=profile(), items=[
+      ['ชื่อ-นามสกุล',(p.first||'')+' '+(p.last||'')],
+      ['อายุ',p.age? p.age+' ปี':'ยังไม่ได้ระบุ'],
+      ['โรคประจำตัว',p.conditions||'ไม่ได้ระบุ'],
+      ['ยาที่ใช้อยู่',p.meds||'ไม่ได้ระบุ'],
+      ['เบอร์ติดต่อ',p.phone||'ไม่ได้ระบุ'],
+      ['ผู้ดูแล',(p.careFirst||'')+' '+(p.careLast||'')],
+      ['ความสัมพันธ์',p.careRelation||'ไม่ได้ระบุ'],
+      ['เบอร์ติดต่อฉุกเฉิน',p.carePhone||'ไม่ได้ระบุ']
+    ];
+    by('profile-view').innerHTML=items.map(x=>`<div><span class="sm">${esc(x[0])}</span><div><b>${esc(x[1].trim()||'ยังไม่ได้ระบุ')}</b></div></div>`).join('');
+  }
+  by('edit-profile').onclick=()=>{
+    const p=profile();
+    const fields={ 'pf-first':p.first,'pf-last':p.last,'pf-age':p.age,'pf-conditions':p.conditions,'pf-meds':p.meds,'pf-phone':p.phone,'pf-care-first':p.careFirst,'pf-care-last':p.careLast,'pf-care-relation':p.careRelation,'pf-care-phone':p.carePhone};
+    Object.entries(fields).forEach(([id,val])=>by(id).value=val||'');
+    by('profile-edit').classList.remove('hid');
+  };
+  by('save-profile').onclick=()=>{
+    const age=Number(by('pf-age').value);
+    if(!Number.isInteger(age)||age<1||age>120){alert('กรุณากรอกอายุให้ถูกต้อง');return}
+    updateUserProfile({
+      first:by('pf-first').value.trim(),last:by('pf-last').value.trim(),age,
+      conditions:by('pf-conditions').value.trim(),meds:by('pf-meds').value.trim(),phone:by('pf-phone').value.trim(),
+      careFirst:by('pf-care-first').value.trim(),careLast:by('pf-care-last').value.trim(),
+      careRelation:by('pf-care-relation').value.trim(),carePhone:by('pf-care-phone').value.trim()
+    });
+    by('profile-edit').classList.add('hid');renderProfile();renderRisk();
+  };
+
+  function latestReading(){return Array.isArray(R)&&R.length?R[R.length-1]:null}
+
+  function renderRisk(){
+    const p=profile(), r=latestReading(), target=by('risk-summary');
+    if(!r){
+      target.innerHTML='<p>ยังไม่มีข้อมูลชีพจร กรุณาบันทึกค่าก่อนดูการประเมินเบื้องต้น</p>';
+      return;
+    }
+    const age=Number(p.age||0), b=Number(r.b), status=cls(b);
+    const conditions=(p.conditions||'').toLowerCase();
+    const meds=(p.meds||'').toLowerCase();
+    const has=(words)=>words.some(w=>conditions.includes(w));
+    const sections=[];
+    const addSection=(title,relation,symptoms,care)=>sections.push({title,relation,symptoms,care});
+
+    if(status[0]==='bad'){
+      addSection('ค่าชีพจรอยู่นอกเกณฑ์แจ้งเตือน',
+        'อาจเกี่ยวข้องกับหลายปัจจัย เช่น การออกแรง ไข้ ภาวะขาดน้ำ ความเครียด การพักผ่อน หรือผลจากยาบางชนิด ไม่สามารถสรุปว่าเป็นโรคหัวใจจากค่า BPM เพียงครั้งเดียวได้',
+        ['ใจสั่นหรือหัวใจเต้นเร็ว/ช้าผิดปกติ','เวียนศีรษะหรือหน้ามืด','เหนื่อยผิดปกติหรือหายใจไม่สะดวก','เจ็บหรือแน่นหน้าอก'],
+        ['นั่งพักในที่ปลอดภัยแล้ววัดซ้ำ','จดบันทึกชีพจร เวลา และอาการ','หากค่าผิดปกติซ้ำ ควรติดต่อแพทย์เพื่อประเมิน']);
+    } else if(status[0]==='warn'){
+      addSection('ค่าชีพจรควรติดตาม',
+        'ค่าอยู่นอกช่วงอ้างอิงทั่วไปบางช่วง แต่การแปลผลขึ้นกับอายุ กิจกรรมขณะวัด ยา โรคประจำตัว และสภาพร่างกาย',
+        ['ใจสั่นหรือรู้สึกหัวใจเต้นไม่สม่ำเสมอ','อ่อนเพลียหรือเหนื่อยง่ายกว่าปกติ','เวียนศีรษะหรือหน้ามืด'],
+        ['พักก่อนแล้ววัดซ้ำในสภาวะสงบ','บันทึกค่าหลายช่วงเวลาเพื่อดูแนวโน้ม','ปรึกษาแพทย์หากพบซ้ำหรือมีอาการร่วม']);
+    } else {
+      addSection('ค่าชีพจรล่าสุดไม่อยู่นอกเกณฑ์ที่ตั้งไว้',
+        'ยังไม่พบสัญญาณจากค่า BPM ครั้งนี้ที่เข้าเกณฑ์แจ้งเตือน แต่ค่าปกติไม่ได้ยืนยันว่าไม่มีโรคหรือไม่มีความเสี่ยงอื่น',
+        ['สังเกตอาการใจสั่น เหนื่อยผิดปกติ หรือเวียนศีรษะ','สังเกตอาการที่สัมพันธ์กับโรคประจำตัวของตนเอง'],
+        ['ติดตามและบันทึกชีพจรอย่างสม่ำเสมอ','รับประทานยาตามแพทย์สั่ง','ตรวจสุขภาพและติดตามโรคประจำตัวตามนัด']);
+    }
+
+    if(has(['เบาหวาน','diabetes'])){
+      addSection('โรคประจำตัว: เบาหวาน',
+        'โรคเบาหวานเกี่ยวข้องกับสุขภาพหลอดเลือดและหัวใจในระยะยาว แต่ชีพจรเพียงค่าเดียวไม่สามารถบอกระดับน้ำตาลหรือวินิจฉัยภาวะแทรกซ้อนได้',
+        ['กระหายน้ำหรือปัสสาวะบ่อยผิดปกติ','อ่อนเพลียหรือมองเห็นไม่ชัด','หากมีเหงื่อออก ใจสั่น มือสั่น หรือสับสน อาจต้องตรวจระดับน้ำตาลตามแผนที่แพทย์ให้'],
+        ['ติดตามระดับน้ำตาลตามคำแนะนำของทีมรักษา','รับประทานอาหารและยา/อินซูลินตามแผน ไม่ปรับยาเอง','ดูแลเท้าและไปตรวจตามนัด']);
+    }
+    if(has(['หัวใจ','โรคหัวใจ','หัวใจขาดเลือด','หัวใจล้มเหลว','arrhythmia'])){
+      addSection('โรคประจำตัว: โรคหัวใจ',
+        'ผู้ที่มีโรคหัวใจควรติดตามชีพจรตามแผนแพทย์ ค่า BPM ไม่สามารถระบุชนิดของโรคหัวใจหรือภาวะหัวใจเต้นผิดจังหวะได้ด้วยตัวเอง',
+        ['เจ็บหรือแน่นหน้าอก','หายใจเหนื่อยผิดปกติ โดยเฉพาะขณะพักหรือนอนราบ','ใจสั่น หน้ามืด เป็นลม หรือบวมมากขึ้น'],
+        ['ทำตามแผนการรักษาและข้อจำกัดกิจกรรมที่แพทย์กำหนด','รับประทานยาตรงเวลาและไม่หยุดยาเอง','จดชีพจร อาการ และน้ำหนักหากแพทย์แนะนำ']);
+    }
+    if(has(['ความดัน','ความดันโลหิตสูง','hypertension'])){
+      addSection('โรคประจำตัว: ความดันโลหิตสูง',
+        'ความดันโลหิตสูงไม่สามารถประเมินจากชีพจรเพียงอย่างเดียว ต้องวัดความดันด้วยเครื่องวัดที่เหมาะสม',
+        ['หลายคนไม่มีอาการ แม้ความดันสูง','บางรายอาจปวดศีรษะหรือเวียนศีรษะ แต่ไม่ใช่อาการที่ใช้ยืนยันโรค'],
+        ['วัดและจดบันทึกความดันตามคำแนะนำ','ลดอาหารเค็มและดูแลกิจกรรมตามคำแนะนำแพทย์','รับประทานยาสม่ำเสมอ ไม่ปรับยาเอง']);
+    }
+    if(has(['มะเร็ง','cancer'])){
+      addSection('โรคประจำตัว: มะเร็ง',
+        'ชนิดของมะเร็ง การรักษา ภาวะซีด การติดเชื้อ และยาบางชนิดอาจส่งผลต่อชีพจรได้ ต้องให้ทีมรักษาประเมินตามโรคและแผนการรักษา',
+        ['มีไข้หรือหนาวสั่นระหว่างการรักษา','เหนื่อยมากผิดปกติ ใจสั่น หรือหายใจลำบาก','อาการใหม่ที่เกิดขึ้นหลังเริ่มยา/การรักษา'],
+        ['ติดต่อทีมมะเร็งวิทยาเมื่อมีอาการใหม่หรือผลข้างเคียง','ทำตามคำแนะนำเรื่องการป้องกันการติดเชื้อ','ไม่หยุดหรือเปลี่ยนยาและการรักษาเอง']);
+    }
+    if(has(['ไต','โรคไต','ไตเรื้อรัง','kidney'])){
+      addSection('โรคประจำตัว: โรคไต',
+        'โรคไตและการเปลี่ยนแปลงของเกลือแร่หรือปริมาณน้ำในร่างกายอาจเกี่ยวข้องกับการทำงานของหัวใจได้ แต่ต้องอาศัยผลตรวจเพิ่มเติม',
+        ['บวมมากขึ้นหรือหายใจเหนื่อย','อ่อนเพลียผิดปกติ ใจสั่น หรือกล้ามเนื้ออ่อนแรง'],
+        ['ปฏิบัติตามข้อกำหนดเรื่องน้ำ เกลือ และอาหารของแพทย์','ติดตามผลเลือดและนัดตรวจตามแผน','อย่าใช้ยาแก้ปวดหรืออาหารเสริมเพิ่มเองโดยไม่ปรึกษาทีมรักษา']);
+    }
+    if(has(['ไทรอยด์','thyroid'])){
+      addSection('โรคประจำตัว: โรคไทรอยด์',
+        'ฮอร์โมนไทรอยด์ที่สูงหรือต่ำเกินไปอาจส่งผลต่ออัตราการเต้นของหัวใจ ต้องพิจารณาร่วมกับอาการและผลเลือด',
+        ['ใจสั่น มือสั่น เหงื่อออกมาก หรือทนร้อนไม่ได้','เหนื่อยง่าย น้ำหนักเปลี่ยน หรือหนาวง่ายผิดปกติ'],
+        ['รับประทานยาตามแพทย์สั่ง','ติดตามผลเลือดและพบแพทย์ตามนัด','แจ้งแพทย์หากใจสั่นหรืออาการเปลี่ยนแปลง']);
+    }
+
+    const ageText=age?`${age} ปี`:'ยังไม่ได้ระบุ';
+    const medicationNote=meds?`ข้อมูลยาที่แจ้ง: ${esc(p.meds)} — ยาบางชนิดอาจมีผลต่อชีพจร ควรให้แพทย์หรือเภสัชกรตรวจสอบชื่อยาและขนาดยา`:'ยังไม่ได้ระบุยาที่ใช้อยู่';
+    target.innerHTML=`
+      <div class="risk-item">
+        <b>${esc(sections[0].title)}</b>
+        <p>ค่าชีพจรล่าสุด <b>${b} ครั้ง/นาที</b> · อายุ <b>${ageText}</b></p>
+        <p>${esc(sections[0].relation)}</p>
+      </div>
+      ${sections.slice(1).map(s=>`<div class="card" style="padding:13px;margin-top:12px">
+        <h2>${esc(s.title)}</h2><p>${esc(s.relation)}</p>
+        <b>อาการที่ควรสังเกต</b><ul>${s.symptoms.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+        <b>วิธีดูแลเบื้องต้น</b><ul>${s.care.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+      </div>`).join('')}
+      <div class="card" style="padding:13px;margin-top:12px">
+        <h2>ข้อมูลที่นำมาประกอบ</h2>
+        <p><b>อายุ:</b> ${ageText}</p>
+        <p><b>โรคประจำตัว:</b> ${esc(p.conditions||'ยังไม่ได้ระบุ')}</p>
+        <p><b>ยาที่ใช้อยู่:</b> ${medicationNote}</p>
+      </div>
+      <p class="sm">การแสดงผลนี้เป็นข้อมูลให้สังเกตและพูดคุยกับบุคลากรทางการแพทย์ ไม่ใช่การประเมินความน่าจะเป็นของโรคหรือการวินิจฉัย ค่า BPM เพียงอย่างเดียวไม่สามารถบอกว่าเป็นโรคใดได้</p>
+      <div class="danger-note">หากมีเจ็บ/แน่นหน้าอก หายใจลำบาก เป็นลม หรืออาการรุนแรง ให้ขอความช่วยเหลือทางการแพทย์ทันที โทร 1669 ในกรณีฉุกเฉิน</div>`;
+  }
+
+
+
+  function answer(q){
+    const t=q.toLowerCase(), p=profile(), age=p.age?`${p.age} ปี`:'ไม่ระบุอายุ';
+    const conditions=p.conditions||'ไม่ได้ระบุโรคประจำตัว';
+    const meds=p.meds||'ไม่ได้ระบุยา';
+    const context=`
+
+ข้อมูลสุขภาพในบัญชี: อายุ ${age}; โรคประจำตัว ${conditions}; ยาที่แจ้ง ${meds}.`;
+    let reply='ผมช่วยให้ข้อมูลทั่วไปและแนวทางเตรียมคำถามไปปรึกษาแพทย์ได้ แต่ไม่สามารถวินิจฉัยโรคหรือปรับยาให้ได้';
+    if(/เบาหวาน|น้ำตาล|diabetes|อินซูลิน/.test(t)){
+      reply='โรคเบาหวานเกี่ยวข้องกับการควบคุมระดับน้ำตาลและสุขภาพหัวใจและหลอดเลือด ชีพจรไม่ได้บอกระดับน้ำตาลโดยตรง หากมีอาการใจสั่น เหงื่อออก มือสั่น หรือสับสน ควรตรวจระดับน้ำตาลตามแผนที่ทีมรักษาให้ และทำตามแผนรับมือภาวะน้ำตาลต่ำที่ได้รับไว้ ไม่ควรปรับอินซูลินหรือยาเอง';
+    } else if(/หัวใจ|ใจสั่น|หัวใจเต้นผิดจังหวะ|หัวใจล้มเหลว|เจ็บหน้าอก|cardiac/.test(t)){
+      reply='อาการใจสั่นหรือชีพจรเปลี่ยนแปลงอาจเกิดได้จากหลายสาเหตุ ค่า BPM เพียงอย่างเดียวไม่สามารถระบุชนิดของโรคหัวใจหรือภาวะหัวใจเต้นผิดจังหวะได้ แพทย์อาจต้องประเมินอาการ ตรวจคลื่นไฟฟ้าหัวใจ และตรวจอื่นตามความเหมาะสม หากเจ็บ/แน่นหน้าอก หายใจลำบาก หรือเป็นลม ให้โทร 1669 ทันที';
+    } else if(/ความดัน|hypertension/.test(t)){
+      reply='ชีพจรกับความดันโลหิตเป็นคนละค่ากัน จึงใช้ BPM แทนการวัดความดันไม่ได้ ควรวัดความดันด้วยเครื่องที่เหมาะสม บันทึกผล และรับประทานยาตามแพทย์สั่ง หากมีอาการรุนแรง เช่น เจ็บหน้าอก หายใจลำบาก หรืออ่อนแรงเฉียบพลัน ให้ขอความช่วยเหลือฉุกเฉิน';
+    } else if(/มะเร็ง|เคมีบำบัด|cancer/.test(t)){
+      reply='ชนิดของมะเร็งและการรักษาแต่ละแบบมีผลต่อสุขภาพแตกต่างกัน ยาบางชนิด ภาวะซีด หรือการติดเชื้ออาจทำให้ชีพจรเปลี่ยนได้ ควรแจ้งทีมรักษาเมื่อมีไข้ หนาวสั่น ใจสั่น หรือเหนื่อยผิดปกติ และอย่าหยุดยาหรือเปลี่ยนแผนรักษาเอง';
+    } else if(/ไต|kidney/.test(t)){
+      reply='โรคไตอาจเกี่ยวข้องกับสมดุลน้ำและเกลือแร่ ซึ่งมีผลต่อการทำงานของหัวใจได้ แต่ต้องอาศัยผลตรวจเลือดและการประเมินโดยแพทย์ ปฏิบัติตามคำแนะนำเรื่องน้ำ อาหาร และยาเฉพาะของทีมรักษา ไม่ควรเพิ่มยาแก้ปวดหรืออาหารเสริมเอง';
+    } else if(/ไทรอยด์|thyroid/.test(t)){
+      reply='ฮอร์โมนไทรอยด์มีผลต่ออัตราการเต้นของหัวใจได้ แพทย์จะพิจารณาร่วมกับอาการและผลเลือด เช่น ใจสั่น มือสั่น เหงื่อออกมาก หรือเหนื่อยผิดปกติ ควรติดตามผลเลือดและใช้ยาตามแผน';
+    } else if(/ยา|ผลข้างเคียง|medication/.test(t)){
+      reply='ยาบางชนิดอาจทำให้ชีพจรเร็วขึ้นหรือช้าลงได้ ควรตรวจสอบชื่อยา ขนาดยา และเวลาที่รับประทานกับแพทย์หรือเภสัชกร อย่าหยุดยา ลดขนาดยา หรือเพิ่มยาเอง';
+    } else if(/อายุ|ผู้สูงอายุ|ปกติ/.test(t)){
+      reply='การแปลผลชีพจรต้องพิจารณาอายุ สุขภาพ ยาที่ใช้ กิจกรรมขณะวัด และอาการร่วม ค่าอ้างอิงทั่วไปของผู้ใหญ่ไม่เหมาะที่จะใช้ตัดสินทุกคน โดยเฉพาะผู้ที่มีโรคประจำตัวหรือใช้ยาที่มีผลต่อหัวใจ';
+    } else if(/ดูแล|ป้องกัน|ควรทำ/.test(t)){
+      reply='แนวทางทั่วไปคือพักผ่อนให้เพียงพอ บันทึกชีพจรพร้อมเวลาและอาการ รับประทานยาตามแพทย์สั่ง และไปตามนัด แต่ข้อแนะนำเรื่องอาหาร น้ำ และกิจกรรมต้องปรับตามโรคประจำตัวและคำแนะนำของทีมรักษา';
+    }
+    return reply+context+'
+
+หากมีอาการฉุกเฉิน เช่น เจ็บหน้าอก หายใจลำบาก หรือเป็นลม อย่ารอคำตอบจาก AI ให้โทร 1669';
+  }
+
+  function sendChat(){
+    const q=by('chatinput').value.trim();if(!q)return;
+    const log=by('chatlog');
+    const mine=document.createElement('div');mine.className='chatmsg me';mine.textContent=q;log.appendChild(mine);
+    const reply=document.createElement('div');reply.className='chatmsg';reply.textContent=answer(q);log.appendChild(reply);
+    by('chatinput').value='';log.scrollIntoView({behavior:'smooth',block:'end'});
+  }
+  by('chatsend').onclick=sendChat;
+  by('chatinput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat()}});
+
+  // Keep the new view available after authentication and account switching.
+  const oldEnter=enter;
+  window.addEventListener('load',()=>{renderProfile();});
+})();
+</script>
+
+</body>
+</html>
