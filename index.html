@@ -155,13 +155,6 @@ if(s)s.style.display='none';if(g)g.classList.remove('hid');if(e)e.textContent='�
         <div class="set"><span>📊 หน่วยการแสดงผล</span><select id="sUn"><option value="th">ครั้ง/นาที</option><option value="en">bpm</option></select></div>
         <div class="set" style="border:0"><span>🎨 ธีมแอปพลิเคชัน</span><select id="sTh"><option value="light">โหมดสว่าง</option><option value="dark">โหมดมืด</option><option value="sys">ตามระบบ</option></select></div>
       </div>
-      <div class="card"><h2>ผู้ดูแลและเกณฑ์แจ้งเตือน</h2>
-        <label for="un">ชื่อผู้สูงอายุ</label><input id="un" placeholder="เช่น คุณยาย">
-        <label for="gn">ชื่อผู้ดูแล</label><input id="gn" placeholder="เช่น ลูกสาว">
-        <label for="gp">เบอร์โทรผู้ดูแล/แพทย์</label><input id="gp" type="tel" inputmode="tel" placeholder="08x-xxx-xxxx">
-        <div class="row"><div><label for="lo">ต่ำกว่านี้ = ผิดปกติ</label><input id="lo" type="number" inputmode="numeric"></div><div><label for="hh">สูงกว่านี้ = ผิดปกติ</label><input id="hh" type="number" inputmode="numeric"></div></div>
-        <p class="sm">ช่วง 60–100 = ปกติ ส่วนที่เหลือ = ควรระวัง เกณฑ์เป็นค่าทดสอบ ไม่ใช่เกณฑ์ทางการแพทย์</p>
-      </div>
       <button id="save" style="width:100%;border-radius:99px">💾 บันทึกการตั้งค่า</button>
       <p class="sm" id="saved"></p>
       <button class="sec" id="reset" style="width:100%;margin-top:6px">ล้างข้อมูลและสร้างข้อมูลตัวอย่างใหม่</button>
@@ -268,14 +261,15 @@ function render(){const r=R[R.length-1];document.querySelectorAll('.ul').forEach
   if(r){const[c,t]=cls(r.b);$('bpm').textContent=r.b;$('st').className='badge '+c;$('st').textContent=(c=='ok'?'✔ ':c=='warn'?'⚠ ':'❗ ')+t;$('when').textContent=fmt(r.t);
     $('msg').textContent=c=='ok'?'ไม่พบเงื่อนไขแจ้งเตือน ติดตามข้อมูลต่อเนื่อง':c=='warn'?'ค่าอยู่นอกช่วงปกติเล็กน้อย ควรวัดซ้ำและสังเกตอาการ':'ควรติดต่อผู้ดูแลหรือแพทย์ทันที'}
   chart();hist();$('log').innerHTML=L.slice(-3).reverse().map(l=>`🔔 ${l}`).join('<br>');
-  $('sAl').checked=S.al;$('sUn').value=S.un;$('sTh').value=S.th;$('gn').value=S.g;$('gp').value=S.p;$('un').value=S.u;$('lo').value=S.lo;$('hh').value=S.hi}
+  $('sAl').checked=S.al;$('sUn').value=S.un;$('sTh').value=S.th}
 function go(v){document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.v==v));
   ['home','hist','set','about'].forEach(k=>$('v-'+k).classList.toggle('hid',k!=v));window.scrollTo(0,0)}
+function caregiverInfo(){try{const key=localStorage.getItem('hgs'),users=JSON.parse(localStorage.getItem('hgu')||'{}'),p=(users[key]&&users[key].profile)||{};return{name:[p.careFirst,p.careLast].filter(Boolean).join(' ')||'ผู้ดูแล',phone:p.carePhone||'',user:[p.first,p.last].filter(Boolean).join(' ')||'ผู้สูงอายุ'}}catch(e){return{name:'ผู้ดูแล',phone:'',user:'ผู้สูงอายุ'}}}
 function add(b){b=Math.round(+b);if(!(b>=20&&b<=250)){$('inp').focus();return}
   R.push({b,t:Date.now()});if(R.length>600)R.shift();
-  if(cls(b)[0]=='bad'&&S.al){L.push(`${hm(Date.now())} ส่งแจ้งเตือนถึง ${S.g||'ผู้ดูแล'}${S.p?' ('+S.p+')':''} ค่า ${b} (จำลอง)`);
-    $('abpm').textContent=b+' '+unit();$('acall').href='tel:'+(S.p.replace(/[^0-9+]/g,'')||'1669');$('alert').style.display='flex';
-    try{if('Notification' in window&&Notification.permission=='granted')new Notification('HeartGuard AI',{body:`${S.u||'ผู้สูงอายุ'} ชีพจร ${b} ผิดปกติ`})}catch(e){}}
+  if(cls(b)[0]=='bad'&&S.al){const c=caregiverInfo();L.push(`${hm(Date.now())} ส่งแจ้งเตือนถึง ${c.name}${c.phone?' ('+c.phone+')':''} ค่า ${b} (จำลอง)`);
+    $('abpm').textContent=b+' '+unit();$('acall').href='tel:'+(c.phone.replace(/[^0-9+]/g,'')||'1669');$('alert').style.display='flex';
+    try{if('Notification' in window&&Notification.permission=='granted')new Notification('HeartGuard AI',{body:`${c.user} ชีพจร ${b} ผิดปกติ`})}catch(e){}}
   save();render();$('inp').value=''}
 $('add').onclick=()=>add($('inp').value);
 $('rnd').onclick=()=>add(62+Math.random()*34);
@@ -286,7 +280,7 @@ $('rng').onchange=chart;
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{hd=+b.dataset.d;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x==b));hist()});
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
 $('sTh').onchange=()=>{S.th=$('sTh').value;theme()};
-$('save').onclick=()=>{S.al=$('sAl').checked;S.un=$('sUn').value;S.th=$('sTh').value;S.g=$('gn').value.trim();S.p=$('gp').value.trim();S.u=$('un').value.trim();S.lo=+$('lo').value||40;S.hi=+$('hh').value||120;
+$('save').onclick=()=>{S.al=$('sAl').checked;S.un=$('sUn').value;S.th=$('sTh').value;
   theme();save();render();$('saved').textContent='บันทึกการตั้งค่าแล้ว ✓';
   try{if(S.al&&'Notification' in window&&Notification.permission=='default')Notification.requestPermission()}catch(e){}};
 $('reset').onclick=()=>{try{localStorage.removeItem(SK)}catch(e){}L=[];seed();save();render()};
